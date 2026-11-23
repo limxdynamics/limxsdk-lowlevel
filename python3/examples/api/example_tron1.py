@@ -5,6 +5,7 @@
 """
 
 import sys
+import threading
 import time
 from functools import partial
 import limxsdk.robot.Rate as Rate
@@ -46,6 +47,21 @@ class RobotReceiver:
               "\n  code: " + str(diagnostic_value.code) + \
               "\n  message: " + diagnostic_value.message)
 
+def demo_light_effects(robot):
+    """Cycle two light effects.
+
+    Runs in a background thread so the state stream and the command loop start
+    right away: a call the robot does not answer (the simulators have no
+    lights) blocks for a few seconds before it returns False.
+    """
+    ok = robot.setRobotLightEffect(datatypes.LightEffect.STATIC_RED)
+    print("Set light effect to STATIC_RED: " + str(ok))
+    if not ok:
+        print("Light effects are not available (the simulators have none); skipping the demo.")
+        return
+    time.sleep(5)
+    print("Set light effect to FAST_FLASH_YELLOW: " + str(robot.setRobotLightEffect(datatypes.LightEffect.FAST_FLASH_YELLOW)))
+
 if __name__ == '__main__':
     # Create a Robot instance of type PointFoot
     robot = Robot(RobotType.PointFoot)
@@ -58,14 +74,6 @@ if __name__ == '__main__':
     # Initialize the robot with robot_ip
     if not robot.init(robot_ip):
         sys.exit()
-
-    # Set the robot's light effect to STATIC_RED
-    print("Set light effect to STATIC_RED: " + str(robot.setRobotLightEffect(datatypes.LightEffect.STATIC_RED)))
-    time.sleep(5)
-
-    # Set the robot's light effect to FAST_FLASH_YELLOW
-    print("Set light effect to FAST_FLASH_YELLOW: " + str(robot.setRobotLightEffect(datatypes.LightEffect.FAST_FLASH_YELLOW)))
-    time.sleep(5)
 
     # Get motor number information
     motor_number = robot.getMotorNumber()
@@ -88,18 +96,25 @@ if __name__ == '__main__':
     robot.subscribeSensorJoy(sensorJoyCallback)
     robot.subscribeDiagnosticValue(diagnosticValueCallback)
     
-    # Main loop to continuously publish robot commands
+    # Show the light effects without holding up the control loop
+    threading.Thread(target=demo_light_effects, args=(robot,), daemon=True).start()
+
+    # Main loop to continuously publish robot commands. Hang the robot before
+    # running this on hardware: with damping only, it cannot hold itself up.
+    DAMPING = 1.0  # N*m*s/rad, softer than the deploy controllers' damping
     rate = Rate(1000) # 1000 Hz
     while True:
         cmd_msg = datatypes.RobotCmd()
         cmd_msg.stamp = time.time_ns()  # Set the timestamp
-        # Set default values for control mode, joint positions, velocities, torques, Kp, and Kd
+        # Damping-only command: no position stiffness (Kp = 0) and no feedforward
+        # torque, so the motors only resist motion and never pull a joint toward
+        # a target. Replace this with your own controller.
         cmd_msg.mode = [0 for _ in range(motor_number)]
-        cmd_msg.q = [1.0 for _ in range(motor_number)]
-        cmd_msg.dq = [1.0 for _ in range(motor_number)]
-        cmd_msg.tau = [1.0 for _ in range(motor_number)]
-        cmd_msg.Kp = [1.0 for _ in range(motor_number)]
-        cmd_msg.Kd = [1.0 for _ in range(motor_number)]
+        cmd_msg.q = [0.0 for _ in range(motor_number)]
+        cmd_msg.dq = [0.0 for _ in range(motor_number)]
+        cmd_msg.tau = [0.0 for _ in range(motor_number)]
+        cmd_msg.Kp = [0.0 for _ in range(motor_number)]
+        cmd_msg.Kd = [DAMPING for _ in range(motor_number)]
         cmd_msg.parallel_solve_required = [False for _ in range(motor_number)]
         cmd_msg.motor_names = ['' for _ in range(motor_number)]
         robot.publishRobotCmd(cmd_msg)  # Publish the robot command

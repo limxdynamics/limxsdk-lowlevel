@@ -80,18 +80,22 @@ if __name__ == '__main__':
     robot.subscribeSensorJoy(sensorJoyCallback)
     robot.subscribeDiagnosticValue(diagnosticValueCallback)
     
-    # Main loop to continuously publish robot commands
+    # Main loop to continuously publish robot commands. Hang the robot before
+    # running this on hardware: with damping only, it cannot hold itself up.
+    DAMPING = 1.0  # N*m*s/rad, softer than the deploy controllers' damping
     rate = Rate(1000) # 1000 Hz
     while True:
         cmd_msg = datatypes.RobotCmd()
         cmd_msg.stamp = time.time_ns()  # Set the timestamp
-        # Set default values for control mode, joint positions, velocities, torques, Kp, and Kd
+        # Damping-only command: no position stiffness (Kp = 0) and no feedforward
+        # torque, so the motors only resist motion and never pull a joint toward
+        # a target. Replace this with your own controller.
         cmd_msg.mode = [0 for _ in range(motor_number)]
-        cmd_msg.q = [1.0 for _ in range(motor_number)]
-        cmd_msg.dq = [1.0 for _ in range(motor_number)]
-        cmd_msg.tau = [1.0 for _ in range(motor_number)]
-        cmd_msg.Kp = [1.0 for _ in range(motor_number)]
-        cmd_msg.Kd = [1.0 for _ in range(motor_number)]
+        cmd_msg.q = [0.0 for _ in range(motor_number)]
+        cmd_msg.dq = [0.0 for _ in range(motor_number)]
+        cmd_msg.tau = [0.0 for _ in range(motor_number)]
+        cmd_msg.Kp = [0.0 for _ in range(motor_number)]
+        cmd_msg.Kd = [DAMPING for _ in range(motor_number)]
         cmd_msg.parallel_solve_required = [True for _ in range(motor_number)]
         cmd_msg.motor_names = motor_names
         robot.publishRobotCmd(cmd_msg)  # Publish the robot command
