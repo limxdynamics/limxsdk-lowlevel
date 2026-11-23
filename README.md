@@ -64,12 +64,10 @@ calls, which is how [tron1-mujoco-sim](https://github.com/limxdynamics/tron1-muj
 
 ## Quick start
 
-Python, on Linux x86_64 (use `python3/aarch64/` on ARM):
+Python, from [PyPI](https://pypi.org/project/limxsdk/) (Linux x86_64 and aarch64, Windows x86_64):
 
 ```bash
-git clone https://github.com/limxdynamics/limxsdk-lowlevel.git
-cd limxsdk-lowlevel
-pip install python3/amd64/limxsdk-*.whl
+pip install limxsdk
 export ROBOT_TYPE=PF_TRON1A          # TRON1 only, see below
 ```
 
@@ -96,6 +94,8 @@ To send commands, start from the examples in
 C++, without ROS (needs CMake and Eigen, `sudo apt install cmake libeigen3-dev`):
 
 ```bash
+git clone https://github.com/limxdynamics/limxsdk-lowlevel.git
+cd limxsdk-lowlevel
 mkdir build && cd build
 cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/limxsdk
 make -j && make install          # examples land in $HOME/limxsdk/bin
@@ -202,7 +202,15 @@ This flexibility accelerates algorithm development and deployment.
 
 ### 3.2 Install Python SDK
 
-Please install the appropriate `.whl` file depending on your platform:
+The SDK is published on [PyPI](https://pypi.org/project/limxsdk/) for Linux x86_64, Linux aarch64
+and Windows x86_64. pip picks the right wheel for your platform:
+
+```bash
+pip install limxsdk
+```
+
+The same wheels are also in this repository under `python3/`, for offline installs. A new build can
+land here before it reaches PyPI, so install from the repository when you need it right away:
 
 #### On Linux x86_64:
 

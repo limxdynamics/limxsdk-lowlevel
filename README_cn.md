@@ -57,12 +57,10 @@ LimX 机器人的底层运动控制 SDK：用 C++ 或 Python 读取关节状态�
 
 ## 快速开始
 
-Python，Linux x86_64（ARM 用 `python3/aarch64/`）：
+Python，直接从 [PyPI](https://pypi.org/project/limxsdk/) 安装（支持 Linux x86_64、aarch64 和 Windows x86_64）：
 
 ```bash
-git clone https://github.com/limxdynamics/limxsdk-lowlevel.git
-cd limxsdk-lowlevel
-pip install python3/amd64/limxsdk-*.whl
+pip install limxsdk
 export ROBOT_TYPE=PF_TRON1A          # 仅 TRON1 需要，见下文
 ```
 
@@ -87,6 +85,8 @@ while True:
 C++，不使用 ROS（需要 CMake 和 Eigen：`sudo apt install cmake libeigen3-dev`）：
 
 ```bash
+git clone https://github.com/limxdynamics/limxsdk-lowlevel.git
+cd limxsdk-lowlevel
 mkdir build && cd build
 cmake .. -DCMAKE_INSTALL_PREFIX=$HOME/limxsdk
 make -j && make install          # 示例程序安装到 $HOME/limxsdk/bin
@@ -178,7 +178,13 @@ sudo apt install ros-noetic-urdf \
 
 ### 3.2 安装运动控制开发库
 
-请根据操作系统选择相应的命令：
+SDK 已发布到 [PyPI](https://pypi.org/project/limxsdk/)，支持 Linux x86_64、Linux aarch64 和 Windows x86_64，pip 会自动选择对应平台的 wheel：
+
+```Bash
+pip install limxsdk
+```
+
+本仓库 `python3/` 目录下也提供同样的 wheel，适合离线安装。新版本可能先放到仓库、稍后才发布到 PyPI，需要立即使用时可按平台从仓库安装：
 
 - Linux x86_64 平台
 
